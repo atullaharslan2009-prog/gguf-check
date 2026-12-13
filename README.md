@@ -10,13 +10,15 @@ python gguf_check.py "path/to/model.gguf" --sha256 EXPECTED_64_HEX_CHARACTERS
 python -m unittest discover -s tests -v
 ```
 
-On Termux, point the command at the existing file, e.g. `"$HOME/storage/downloads/model.gguf"`. On Windows use `py -3` in place of `python` if needed. Exit codes: 0 for success, 1 for a file or verification error, 2 for invalid arguments.
+On Termux, point the command at the existing file, e.g. `"$HOME/storage/downloads/model.gguf"`. On Windows use `py -3` in place of `python` if needed. Exit codes: 0 if the requested checks pass, 1 for a file or verification error, 2 for invalid arguments. A 0 without `--sha256` does not mean integrity was verified.
+
+The output reports the header and integrity separately. Without `--sha256`, it prints `Integrity: NOT VERIFIED` even though it displays the computed hash. With a matching expected hash, it prints `Integrity: VERIFIED against the supplied SHA-256`. A mismatch exits with code 1.
 
 **Limits:** A recognized header alone does not prove the download is complete, loadable, safe, or authentic. This tool does not parse tensors or run inference. For integrity verification, compare with a trusted publisher checksum. Termux and Windows need device testing; automated tests use synthetic fixtures.
 
 ## Türkçe
 
-Model dosyasını yeniden indirmeden önce başlığını, boyutunu ve SHA-256 özetini kontrol eder. Yayıncının verdiği doğru özeti biliyorsan `--sha256` ile karşılaştır. Bu araç modeli çalıştırmaz ve yalnızca başlığın okunması dosyanın eksiksiz olduğunu göstermez.
+Model dosyasını yeniden indirmeden önce başlığını, boyutunu ve SHA-256 özetini kontrol eder. Yayıncının verdiği doğru özeti biliyorsan `--sha256` ile karşılaştır. Beklenen özet girilmezse araç `Integrity: NOT VERIFIED` (bütünlük doğrulanmadı) yazar. Eşleşme olsa bile bu, modelin yüklenebildiğini veya güvenli olduğunu göstermez.
 
 ## Contribute
 

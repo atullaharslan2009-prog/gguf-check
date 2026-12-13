@@ -26,13 +26,29 @@ class CommandTests(unittest.TestCase):
         self.assertEqual(r.returncode, 0, r.stderr)
         self.assertIn(expected, r.stdout)
         self.assertIn(f"{len(data)} bytes", r.stdout)
-        self.assertIn("Matches", r.stdout)
+        self.assertIn("Integrity: VERIFIED against the supplied SHA-256.", r.stdout)
 
     def test_v2(self):
         r = self.run_check(b"GGUF" + (2).to_bytes(4, "little") + bytes(16))
         self.assertEqual(r.returncode, 0, r.stderr)
         self.assertIn("version: 2", r.stdout)
-        self.assertNotIn("Matches", r.stdout)
+        self.assertIn("Integrity: NOT VERIFIED", r.stdout)
+
+    def test_header_only_does_not_verify_integrity(self):
+        data = b"GGUF" + (3).to_bytes(4, "little") + (1).to_bytes(8, "little") + bytes(8)
+        r = self.run_check(data)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn("Header: recognized (fixed header only).", r.stdout)
+        self.assertIn("Integrity: NOT VERIFIED", r.stdout)
+        self.assertNotIn("Integrity: VERIFIED", r.stdout)
+
+    def test_payload_exactly_one_read_chunk(self):
+        data = b"GGUF" + (3).to_bytes(4, "little") + bytes(16 + 1024 * 1024)
+        digest = hashlib.sha256(data).hexdigest()
+        r = self.run_check(data, "--sha256", digest)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn(f"SHA-256: {digest}", r.stdout)
+        self.assertIn("Integrity: VERIFIED", r.stdout)
 
     def test_v3_big_endian(self):
         r = self.run_check(b"GGUF" + (3).to_bytes(4, "big") + bytes(16))
@@ -58,6 +74,7 @@ class CommandTests(unittest.TestCase):
                            "--sha256", "0" * 64)
         self.assertEqual(r.returncode, 1)
         self.assertIn("mismatch", r.stderr)
+        self.assertNotIn("Integrity: VERIFIED", r.stdout)
 
     def test_invalid_argument(self):
         self.assertEqual(self.run_check(b"", "--sha256", "abc").returncode, 2)
