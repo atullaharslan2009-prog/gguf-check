@@ -43,8 +43,11 @@ def main(argv=None):
         print(f"Error: {err}", file=sys.stderr)
         return 1
     print(f"GGUF version: {version}\nSize: {size} bytes\nSHA-256: {digest}")
-    if args.sha256:
-        print("Matches the supplied SHA-256.")
+    print("Header: recognized (fixed header only).")
+    if args.sha256 is None:
+        print("Integrity: NOT VERIFIED (no expected SHA-256 supplied).")
+    else:
+        print("Integrity: VERIFIED against the supplied SHA-256.")
     return 0
 
 
